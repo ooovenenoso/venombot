@@ -17,7 +17,7 @@
     "clear-commands": "tsx scripts/clear-commands.ts"
   },
   "dependencies": {
-    "better-sqlite3": "^11.3.0",
+    "better-sqlite3": "^13.0.2",
     "discord.js": "^14.27.0",
     "dotenv": "^16.4.5",
     "pino": "^9.4.0",
