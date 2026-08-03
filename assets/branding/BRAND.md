@@ -26,7 +26,8 @@
 - `venombot-avatar-1024.jpg` — Discord application master avatar.
 - `venombot-avatar-256.jpg` — webhook/avatar operational size.
 - `venombot-avatar-128.jpg` — small-size verification asset.
-- `venombot-banner-1280x720.jpg` — Discord/application and documentation banner source.
+- `venombot-banner-1280x720.jpg` — Discord/application banner source.
+- `venombot-header-1280x511.jpg` — wide GitHub README header.
 
 The avatar is a geometric V formed from mirrored venomous fangs. It must remain text-free and centered. Do not add Discord, Rust, Facepunch, Double Eleven, or third-party marks.
 

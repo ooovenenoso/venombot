@@ -1,6 +1,6 @@
 # VenomBot
 
-![VenomBot banner](assets/branding/venombot-banner-1280x720.jpg)
+![VenomBot header](assets/branding/venombot-header-1280x511.jpg)
 
 **Open-source Discord control and automation for Rust Console Edition community servers.** VenomBot connects Discord guilds to GPORTAL-hosted Rust Console Edition servers through [rce.js](https://github.com/b1nzeex/rce.js), providing multi-server administration, live events, kits, game modes, economy features, and auditable RCE operations from one bot.
 
