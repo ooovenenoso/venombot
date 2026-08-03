@@ -145,6 +145,16 @@ npm run doctor
 
 Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) before opening a pull request.
 
+## Support the project
+
+If VenomBot saves you time on your GPORTAL Rust Console server, consider supporting the maintainer:
+
+- ☕ [Buy me a coffee](https://buymeacoffee.com/oooindefatigable) — donations are appreciated but never required.
+- 💬 [Open a GitHub issue](https://github.com/ooovenenoso/VenomBot/issues) for bug reports, feature requests, or configuration help.
+- 🛠 Configuration help — if you need hand-holding on a customization, opening an issue with your logs and `.env.example` (never your real `.env`) is the fastest path to a fix.
+
+Contributions, bug reports and documentation PRs are also a great way to give back.
+
 ## License
 
 VenomBot is released under the [MIT License](LICENSE).
