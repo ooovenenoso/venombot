@@ -1,0 +1,16 @@
+import { ChannelType, PermissionFlagsBits, type Client, type Guild, type VoiceChannel } from 'discord.js';
+import { getServerLastStatus } from '../../db/repositories/servers.js';
+import { getPlayerCountChannel, listPlayerCountChannels, removePlayerCountChannel, upsertPlayerCountChannel } from '../../db/repositories/player-count.js';
+
+export type Population={online:number;queued:number;max:number};
+export function parsePopulation(info:Record<string,unknown>|null|undefined,onlineOverride?:number):Population|null{if(!info)return null;const number=(...keys:string[])=>{for(const k of keys){const v=Number(info[k]);if(Number.isFinite(v))return v}return 0};const max=number('MaxPlayers','maxPlayers');if(max<=0)return null;return {online:onlineOverride??number('Players','players'),queued:number('Queued','queued'),max}}
+export function playerCountName(p:Population):string{const free=Math.max(0,p.max-p.online);return `🟢 ${p.online} online・🟡 ${p.queued} queued・🔴 ${free} free`}
+export class PlayerCountManager{
+ constructor(private client:Client){}
+ async create(guild:Guild,serverId:string):Promise<VoiceChannel>{const existing=getPlayerCountChannel(guild.id,serverId);if(existing){const ch=await guild.channels.fetch(existing.channelId).catch(()=>null);if(ch?.isVoiceBased())return ch as VoiceChannel;removePlayerCountChannel(guild.id,serverId)}const channel=await guild.channels.create({name:'🟢 0 online・🟡 0 queued・🔴 -- free',type:ChannelType.GuildVoice,position:0,permissionOverwrites:[{id:guild.roles.everyone,allow:[PermissionFlagsBits.ViewChannel],deny:[PermissionFlagsBits.Connect,PermissionFlagsBits.Speak]},{id:guild.members.me!.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ManageChannels]}]});await channel.setPosition(0);upsertPlayerCountChannel({guildId:guild.id,serverId,channelId:channel.id});await this.updateFromStored(guild.id,serverId);return channel}
+ async remove(guildId:string,serverId:string):Promise<boolean>{const row=getPlayerCountChannel(guildId,serverId);if(!row)return false;const ch=await this.client.channels.fetch(row.channelId).catch(()=>null);if(ch)await ch.delete('Player count channel removed').catch(()=>null);removePlayerCountChannel(guildId,serverId);return true}
+ async update(guildId:string,serverId:string,pop:Population):Promise<void>{const row=getPlayerCountChannel(guildId,serverId);if(!row)return;const ch=await this.client.channels.fetch(row.channelId).catch(()=>null);if(!ch||!('setName' in ch)){removePlayerCountChannel(guildId,serverId);return}const name=playerCountName(pop);if(ch.name!==name)await ch.setName(name,'Rust player population update')}
+ async updateFromInfo(guildId:string,serverId:string,info:Record<string,unknown>,onlineOverride?:number):Promise<void>{const p=parsePopulation(info,onlineOverride);if(p)await this.update(guildId,serverId,p)}
+ async updateFromStored(guildId:string,serverId:string,onlineOverride?:number):Promise<void>{const {info}=getServerLastStatus(guildId,serverId);if(info)await this.updateFromInfo(guildId,serverId,info,onlineOverride)}
+ async restore():Promise<void>{for(const row of listPlayerCountChannels()){const ch=await this.client.channels.fetch(row.channelId).catch(()=>null);if(!ch){removePlayerCountChannel(row.guildId,row.serverId);continue}await this.updateFromStored(row.guildId,row.serverId)}}
+}

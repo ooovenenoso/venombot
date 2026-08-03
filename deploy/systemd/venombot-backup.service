@@ -1,0 +1,25 @@
+[Unit]
+Description=Create encrypted VenomBot SQLite backup
+ConditionPathExists=/var/lib/venombot/rustbridge.sqlite
+
+[Service]
+Type=oneshot
+User=venombot
+Group=venombot
+WorkingDirectory=/opt/venombot/current
+Environment=VENOM_BACKUP_RETENTION_DAYS=14
+UMask=0077
+ExecStart=/usr/bin/node /opt/venombot/current/scripts/venom-backup.mjs backup /var/lib/venombot/rustbridge.sqlite /etc/venombot/secure/venombot_backup_key /var/lib/venombot/backups
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/var/lib/venombot
+ReadOnlyPaths=/etc/venombot

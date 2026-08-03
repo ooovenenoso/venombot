@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible VenomBot defect
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include Discord tokens, RCON passwords, webhook URLs, private server addresses, database files, or player PII. Report security issues privately through GitHub Security Advisories.
+  - type: input
+    id: commit
+    attributes:
+      label: VenomBot commit/version
+      placeholder: Commit SHA or release
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Discord commands/UI
+        - RCE connection/commands
+        - Database/migrations
+        - Module behavior
+        - Deployment/operations
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Redact all secrets, server addresses, guild/user IDs, and player data.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety checks
+      options:
+        - label: I removed credentials and private operational data.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

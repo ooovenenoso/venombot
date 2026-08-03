@@ -1,0 +1,11 @@
+[Unit]
+Description=Run VenomBot production watchdog
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=venombot-watchdog.service
+
+[Install]
+WantedBy=timers.target

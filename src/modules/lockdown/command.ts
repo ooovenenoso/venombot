@@ -1,0 +1,35 @@
+import { ChannelType, SlashCommandBuilder, type AutocompleteInteraction, type ChatInputCommandInteraction } from 'discord.js';
+import { requireAuthz } from '../../discord/authz.js';
+import { listServers } from '../../db/repositories/servers.js';
+import { getLinkedAccount } from '../account-link/repository.js';
+import {
+  createLockdownZone,getLockdownConfig,getLockdownZoneByTeam,listLockdownZones,removeLockdownZone,
+  setMemberOnline,updateLockdownConfig,zonesOverlapping,
+} from '../../db/repositories/lockdown.js';
+import { createZoneCommand,deleteZoneCommand,findPlayerTeam,printPlayerPosition,safeZoneName,sendZoneCommand } from './rce-adapter.js';
+import { LOCKDOWN_VISUALS,LockdownManager } from './manager.js';
+
+const serverOption=(o:any)=>o.setName('server').setDescription('Rust server').setRequired(true).setAutocomplete(true);
+export const lockdownCommandData=new SlashCommandBuilder().setName('lockdown').setDescription('Manage your team offline protection')
+ .addSubcommand(s=>s.setName('setup').setDescription('Create a Lockdown sphere at your current position').addStringOption(serverOption))
+ .addSubcommand(s=>s.setName('status').setDescription('Show your team Lockdown status').addStringOption(serverOption))
+ .addSubcommand(s=>s.setName('remove').setDescription('Remove your team Lockdown').addStringOption(serverOption)).toJSON();
+export const lockdownAdminCommandData=new SlashCommandBuilder().setName('lockdown-admin').setDescription('Configure and operate Lockdown')
+ .addSubcommand(s=>s.setName('config').setDescription('Configure Lockdown').addStringOption(serverOption)
+  .addBooleanOption(o=>o.setName('enabled').setDescription('Enable Lockdown'))
+  .addIntegerOption(o=>o.setName('radius').setDescription('Sphere radius (10-40m)').setMinValue(10).setMaxValue(40))
+  .addIntegerOption(o=>o.setName('duration').setDescription('Protection minutes').setMinValue(60).setMaxValue(1440))
+  .addIntegerOption(o=>o.setName('grace').setDescription('Activation grace minutes').setMinValue(1).setMaxValue(60))
+  .addIntegerOption(o=>o.setName('warning').setDescription('Expiry warning minutes').setMinValue(1).setMaxValue(240))
+  .addChannelOption(o=>o.setName('channel').setDescription('Notification channel').addChannelTypes(ChannelType.GuildText)))
+ .addSubcommand(s=>s.setName('list').setDescription('List Lockdown zones').addStringOption(serverOption))
+ .addSubcommand(s=>s.setName('reconcile').setDescription('Reapply all zone states').addStringOption(serverOption)).toJSON();
+
+export async function handleLockdownAutocomplete(i:AutocompleteInteraction){const q=String(i.options.getFocused()).toLowerCase();return i.respond(listServers(i.guildId??'').filter(s=>`${s.id} ${s.label}`.toLowerCase().includes(q)).slice(0,25).map(s=>({name:`${s.label} (${s.id})`,value:s.id})))}
+async function identity(i:ChatInputCommandInteraction){const guildId=i.guildId!,serverId=i.options.getString('server',true),link=getLinkedAccount(guildId,serverId,i.user.id);if(!link)throw new Error('Link your Rust account first with `/account-link link`.');const team=await findPlayerTeam(guildId,serverId,link.ingameName);if(!team)throw new Error(`${link.ingameName} is not in a Rust team.`);if(team.leader!==link.ingameName)throw new Error('Only the current Rust team leader can manage Lockdown.');return {guildId,serverId,link,team}}
+export async function handleLockdownCommand(i:ChatInputCommandInteraction,manager:LockdownManager){await i.deferReply({ephemeral:true});try{const sub=i.options.getSubcommand(),ctx=await identity(i);const existing=getLockdownZoneByTeam(ctx.guildId,ctx.serverId,ctx.team.teamId);
+ if(sub==='status'){if(!existing)return void await i.editReply('Your team has no Lockdown zone.');const v=LOCKDOWN_VISUALS[existing.state];return void await i.editReply(`Lockdown #${existing.id}\nState: **${v.label}**\nSphere: **${existing.radiusM}m** · color ${v.rgb}\nZone: \`${existing.zoneName}\`${existing.expiresAt?`\nExpires: ${existing.expiresAt}`:''}`)}
+ if(sub==='remove'){if(!existing)return void await i.editReply('Your team has no Lockdown zone.');await sendZoneCommand(ctx.guildId,ctx.serverId,deleteZoneCommand(existing.zoneName));removeLockdownZone(existing.id);return void await i.editReply(`Lockdown sphere \`${existing.zoneName}\` removed.`)}
+ if(existing)throw new Error('Your team already has a Lockdown zone.');const cfg=getLockdownConfig(ctx.guildId,ctx.serverId);if(!cfg.enabled)throw new Error('Lockdown is disabled on this server.');const pos=await printPlayerPosition(ctx.guildId,ctx.serverId,ctx.link.ingameName);if(!pos)throw new Error('Could not read your current Rust position. Make sure you are online.');if(zonesOverlapping(ctx.guildId,ctx.serverId,pos.x,pos.y,pos.z,cfg.radiusM).length)throw new Error('This location is too close to another Lockdown sphere.');const name=safeZoneName(ctx.serverId,ctx.team.teamId);await sendZoneCommand(ctx.guildId,ctx.serverId,createZoneCommand(name,pos,cfg.radiusM));let zone;try{zone=createLockdownZone({guildId:ctx.guildId,serverId:ctx.serverId,teamId:ctx.team.teamId,ownerIngameName:ctx.link.ingameName,zoneName:name,...pos,radiusM:cfg.radiusM})}catch(e){await sendZoneCommand(ctx.guildId,ctx.serverId,deleteZoneCommand(name));throw e}await manager.apply(zone,'registered');setMemberOnline(ctx.guildId,ctx.serverId,ctx.team.teamId,ctx.link.ingameName,true);await i.editReply(`Lockdown created at your position.\nSphere: **${cfg.radiusM}m** · green = team online\nZone: \`${name}\``);
+ }catch(e){await i.editReply(e instanceof Error?e.message:'Lockdown operation failed.')}}
+export async function handleLockdownAdminCommand(i:ChatInputCommandInteraction,manager:LockdownManager){if(!(await requireAuthz(i,'admin')))return;await i.deferReply({ephemeral:true});try{const guildId=i.guildId!,serverId=i.options.getString('server',true),sub=i.options.getSubcommand();if(sub==='list'){const rows=listLockdownZones(guildId,serverId);return void await i.editReply(rows.map(z=>`#${z.id} ${z.zoneName} · team ${z.teamId} · ${LOCKDOWN_VISUALS[z.state].label}`).join('\n')||'No Lockdown zones.')}if(sub==='reconcile'){const rows=listLockdownZones(guildId,serverId);let ok=0;for(const z of rows){try{await manager.reconcile(z);ok++}catch{}}return void await i.editReply(`Reconciled ${ok}/${rows.length} Lockdown zones.`)}const patch:any={};for(const [option,key] of [['enabled','enabled'],['radius','radiusM'],['duration','durationMin'],['grace','graceMin'],['warning','warningMin']] as const){const value=option==='enabled'?i.options.getBoolean(option):i.options.getInteger(option);if(value!==null)patch[key]=value}const channel=i.options.getChannel('channel');if(channel)patch.notificationChannelId=channel.id;const cfg=updateLockdownConfig(guildId,serverId,patch);await i.editReply(`Lockdown configured: enabled=${cfg.enabled}, radius=${cfg.radiusM}m, duration=${cfg.durationMin}m, grace=${cfg.graceMin}m, warning=${cfg.warningMin}m${cfg.notificationChannelId?`, channel=<#${cfg.notificationChannelId}>`:''}`)}catch(e){if(i.deferred)await i.editReply(e instanceof Error?e.message:'Lockdown admin operation failed.')}}

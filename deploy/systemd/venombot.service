@@ -1,0 +1,48 @@
+[Unit]
+Description=VenomBot hosted Discord SaaS
+Documentation=file:/opt/venombot/current/docs/PHASE6_OPERATIONS.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=venombot
+Group=venombot
+WorkingDirectory=/opt/venombot/current
+EnvironmentFile=/etc/venombot/venombot.env
+Environment=NODE_ENV=production
+Environment=HOME=/var/lib/venombot
+UMask=0077
+ExecStart=/opt/venombot/current/node_modules/.bin/tsx /opt/venombot/current/src/index.ts
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStartSec=60
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+
+# Least privilege and filesystem isolation.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectHostname=true
+ProtectClock=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/venombot
+ReadOnlyPaths=/etc/venombot
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

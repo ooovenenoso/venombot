@@ -1,0 +1,21 @@
+[Unit]
+Description=Verify VenomBot readiness, backups and disk headroom
+After=venombot.service
+
+[Service]
+Type=oneshot
+User=venombot
+Group=venombot
+ExecStart=/opt/venombot/current/scripts/venom-watchdog.sh
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadOnlyPaths=/var/lib/venombot /etc/venombot /opt/venombot/current

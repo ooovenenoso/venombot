@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly encrypted VenomBot backup
+
+[Timer]
+OnCalendar=*-*-* 04:17:00 UTC
+Persistent=true
+RandomizedDelaySec=900
+Unit=venombot-backup.service
+
+[Install]
+WantedBy=timers.target

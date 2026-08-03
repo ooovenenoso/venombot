@@ -1,0 +1,21 @@
+export const SHOP_ENTITIES=[
+{name:'2 Module Car (Premade)',shortname:'2module_car_spawned.entity'},
+{name:'3 Module Car (Premade)',shortname:'3module_car_spawned.entity'},
+{name:'4 Module Car (Premade)',shortname:'4module_car_spawned.entity'},
+{name:'Attack Helicopter',shortname:'attackhelicopter.entity'},
+{name:'2 Module Car (Empty)',shortname:'car_chassis_2module.entity'},
+{name:'3 Module Car (Empty)',shortname:'car_chassis_3module.entity'},
+{name:'4 Module Car (Empty)',shortname:'car_chassis_4module.entity'},
+{name:'Hot Air Balloon',shortname:'hotairballoon'},
+{name:'Kayak',shortname:'kayak'},
+{name:'Minicopter',shortname:'minicopter.entity'},
+{name:'Motorbike',shortname:'motorbike'},
+{name:'Motorbike with Sidecar',shortname:'motorbike_sidecar'},
+{name:'Pedal Bike',shortname:'pedalbike'},
+{name:'Pedal Trike',shortname:'pedaltrike'},
+{name:'RHIB',shortname:'rhib'},
+{name:'Rowboat',shortname:'rowboat'},
+{name:'Scrap Transport Helicopter',shortname:'scraptransporthelicopter'},
+{name:'Horse',shortname:'testridablehorse'},
+] as const;
+export function searchShopEntities(query:string){const q=query.toLowerCase().trim();return SHOP_ENTITIES.filter(e=>!q||`${e.name} ${e.shortname}`.toLowerCase().includes(q)).slice(0,25)}
